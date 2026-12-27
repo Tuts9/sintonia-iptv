@@ -708,7 +708,8 @@ class Player(Gtk.Overlay):
         while row := self.guide_list.get_row_at_index(0):
             self.guide_list.remove(row)
         if empty:
-            self.guide_list.append(label(empty, "dim-label", margin_top=16, margin_start=12))
+            self.guide_list.append(Gtk.ListBoxRow(activatable=False, selectable=False, child=label(
+                empty, "dim-label", margin_top=16, margin_start=12)))
             return
         now, days = time.time(), self.media.get("archive") or 0
         for p in self.guide:
