@@ -82,11 +82,22 @@ jobs:
           Copy-Item mesa\* $pasta
           $env:PATH = "$env:SystemRoot\system32;$env:SystemRoot"
           $p = Start-Process "$pasta\Sintonia.exe" -PassThru -ArgumentList "--verificar", "$PWD\teste.mp4"
-          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "O programa travou" }
-          Get-Content "$env:TEMP\sintonia-verificar.txt"
+          $parou = -not $p.WaitForExit(90000)
+          if ($parou) {
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $tela = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $foto = New-Object System.Drawing.Bitmap $tela.Width, $tela.Height
+            [System.Drawing.Graphics]::FromImage($foto).CopyFromScreen(0, 0, 0, 0, $foto.Size)
+            $foto.Save("$PWD\capturas\travado.png")
+            $p.Kill()
+          }
+          if (Test-Path "$env:TEMP\sintonia-verificar.txt") { Get-Content "$env:TEMP\sintonia-verificar.txt" }
+          if ($parou) { throw "O programa travou" }
+          "codigo de saida: $($p.ExitCode)"
           if ($p.ExitCode) { exit 1 }
           if (Select-String -Quiet "FALHOU" "$env:TEMP\sintonia-verificar.txt") { exit 1 }
       - name: Testes de interface e reprodução
+        if: ${{ !cancelled() }}
         run: |
           status=0
           timeout 120 python tests/ui_smoke.py capturas teste.mp4 > smoke.txt 2>&1 || status=1
