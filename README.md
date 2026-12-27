@@ -7,7 +7,7 @@ Não traz nenhum conteúdo: use os dados do seu provedor.
 
 Windows 10 ou 11, 64 bits.
 
-1. Abra a página de [versões](https://github.com/Tuts9/sintonia/releases/latest).
+1. Abra a página de [versões](https://github.com/Tuts9/sintonia-iptv/releases/latest).
 2. Baixe o arquivo que termina em `Windows-Instalador.exe` e execute.
 3. O instalador não é assinado, então o Windows pode mostrar "O Windows protegeu o computador".
    Se você baixou desta página, clique em **Mais informações** e depois em **Executar assim mesmo**.
@@ -28,7 +28,7 @@ sudo apt install git python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-secret-1 pyth
 ```
 
 ```bash
-git clone https://github.com/Tuts9/sintonia.git ~/sintonia
+git clone https://github.com/Tuts9/sintonia-iptv.git ~/sintonia
 ```
 
 ```bash
