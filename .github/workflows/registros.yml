@@ -1,0 +1,27 @@
+name: Registros (temporário)
+on:
+  workflow_run:
+    workflows: ["Testar e empacotar"]
+    types: [completed]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  gravar:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ github.event.workflow_run.id }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - run: |
+          mkdir saida && cd saida
+          gh run view "$RUN" --json conclusion,jobs --jq '{conclusion, jobs: [.jobs[] | {name, conclusion, steps: [.steps[] | {name, conclusion, startedAt, completedAt}]}]}' > resumo.json
+          gh run view "$RUN" --log > log.txt || true
+          gh run download "$RUN" -n capturas-windows -D capturas || true
+          echo "$SHA" > sha.txt
+          git init -q -b ci-registros
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add -A && git commit -q -m "Registros de $SHA"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git" ci-registros
