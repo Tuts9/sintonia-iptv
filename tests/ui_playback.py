@@ -203,6 +203,7 @@ def features():
     p.video.seek(88, "absolute")
     yield from until(lambda: p.asking)
     check(p.asking and p.media["id"] == "102", "pergunta se ainda está assistindo")
+    check(store.progress(owner, "episode", "102")[0] > 85, "fim do episódio conta como assistido")
     p._accept_next()
     yield from until(lambda: p.media["id"] == "103" and playing())
     check(playing(), "continuar após a pergunta")
@@ -216,10 +217,11 @@ def features():
     shot("n5-opcoes")
     p.options.popdown()
     p._set_sleep(15)
+    watched = pos()  # o episódio 103 só conta como visto depois de 5 s, o que ocorre em máquinas lentas
     p.sleep_at = 1
     yield 1200
     check(not p.media and not p.get_visible(), "timer para dormir")
-    check(store.last_episode(owner, "1") == "102", "último episódio da série")
+    check(store.last_episode(owner, "1") == ("103" if watched > 5 else "102"), "último episódio da série")
 
     app.toggle_reminder({"kind": "live", "id": "1", "name": "Canal 1"}, {"start": 1, "title": "Jogo"})
     app._check_reminders()

@@ -5,6 +5,8 @@ import sys
 
 from gi.repository import GLib, GObject, Gtk
 
+from .widgets import on_main
+
 GL_DRAW_FRAMEBUFFER_BINDING = 0x8CA6
 MISSING = ("O motor de vídeo não foi encontrado. Reinstale o Sintonia." if sys.platform == "win32" else
            "O mpv não está instalado. Rode:\nsudo apt install python3-mpv")
@@ -106,8 +108,8 @@ class Video(Gtk.GLArea):
         for name in self.OBSERVED:
             self.mpv.observe_property(name, self._observed)
         self.mpv.event_callback("end-file")(self._end_file)
-        self.mpv.event_callback("file-loaded")(lambda _e: GLib.idle_add(self._file_loaded))
-        self.mpv.event_callback("audio-reconfig")(lambda _e: GLib.idle_add(self._audible))
+        self.mpv.event_callback("file-loaded")(lambda _e: on_main(self._file_loaded))
+        self.mpv.event_callback("audio-reconfig")(lambda _e: on_main(self._audible))
         if self.pending:
             args, self.pending = self.pending, None
             self.play(*args)
@@ -139,11 +141,13 @@ class Video(Gtk.GLArea):
                                                  "h": self.get_height() * scale, "fbo": fbo.value})
         return True
 
-    # Os callbacks do mpv chegam em outra thread; tudo passa por idle_add antes de tocar no GTK.
+    # Os callbacks do mpv chegam em outra thread; tudo passa por on_main antes de tocar no GTK.
     def _observed(self, name, value):
+        if name == "duration" and value is None:
+            return  # o mpv a apaga ao terminar, antes de o player registrar o vídeo como assistido
         self.state[name] = value
         if name != "time-pos":
-            GLib.idle_add(self._changed)
+            on_main(self._changed)
 
     def _changed(self):
         if self.mpv:
@@ -155,7 +159,7 @@ class Video(Gtk.GLArea):
         reason = getattr(data, "reason", None)
         reason = getattr(reason, "value", reason)
         if reason in (0, 4):  # 0 = fim do arquivo, 4 = erro; os demais são trocas pedidas por nós
-            GLib.idle_add(self._ended, reason == 4)
+            on_main(self._ended, reason == 4)
 
     def _ended(self, error):
         self.loaded = False

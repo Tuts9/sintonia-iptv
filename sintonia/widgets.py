@@ -53,15 +53,23 @@ def clock(seconds):
     return f"{h}:{m:02}:{s:02}" if h else f"{m:02}:{s:02}"
 
 
+def on_main(function, *args):
+    """Executa na thread da interface, à frente do desenho.
+
+    Na prioridade padrão do idle_add, em máquinas lentas o vídeo redesenha sem parar e o aviso nunca chegaria.
+    """
+    GLib.idle_add(function, *args, priority=GLib.PRIORITY_DEFAULT)
+
+
 def run_async(pool, work, done, failed):
     """Executa work() fora da interface e devolve o resultado nela."""
     def job():
         try:
             result = work()
         except Exception as e:
-            GLib.idle_add(lambda error=e: failed(error) and False)  # o Python apaga "e" ao sair do except
+            on_main(lambda error=e: failed(error) and False)  # o Python apaga "e" ao sair do except
         else:
-            GLib.idle_add(lambda: done(result) and False)
+            on_main(lambda: done(result) and False)
     pool.submit(job)
 
 

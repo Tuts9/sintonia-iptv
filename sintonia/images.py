@@ -47,7 +47,7 @@ class Images:
         except (api.ProviderError, GLib.Error, OSError, ValueError):
             self.failed.add(url)
             return
-        GLib.idle_add(self._deliver, key, pixbuf, still_wanted, done)
+        GLib.idle_add(self._deliver, key, pixbuf, still_wanted, done, priority=GLib.PRIORITY_HIGH_IDLE + 10)
 
     def _deliver(self, key, pixbuf, still_wanted, done):
         texture = self.memory[key] = Gdk.Texture.new_for_pixbuf(pixbuf)

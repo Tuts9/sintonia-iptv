@@ -16,7 +16,7 @@ from .home import Home, Shelf, backdrop
 from .images import Images
 from .player import Player
 from .store import Accounts, Store
-from .widgets import Rows, Thumb, button, label, run_async
+from .widgets import Rows, Thumb, button, label, on_main, run_async
 
 SECTIONS = [("home", "Início", "user-home-symbolic"), ("live", "TV ao vivo", "video-display-symbolic"),
             ("movie", "Filmes", "video-x-generic-symbolic"), ("series", "Séries", "view-list-symbolic")]
@@ -478,7 +478,7 @@ class Window(Adw.ApplicationWindow):
         def done(errors):
             self.app.settings.setdefault("synced", {})[account["id"]] = time.time()
             finish("; ".join(errors) if errors else "Catálogo atualizado.")
-        notify = lambda text: GLib.idle_add(lambda: self.banner.set_title(text))
+        notify = lambda text: on_main(lambda: self.banner.set_title(text))
         run_async(self.app.pool, lambda: self.app.store.sync(account, notify), done,
                   lambda e: finish(self.explain(e)))
 
