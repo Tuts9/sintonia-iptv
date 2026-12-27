@@ -1,0 +1,125 @@
+name: Testar e empacotar
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest tests.test_core
+
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: "1"
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-python-gobject
+            mingw-w64-ucrt-x86_64-python-pip
+            mingw-w64-ucrt-x86_64-pyinstaller
+            mingw-w64-ucrt-x86_64-gtk4
+            mingw-w64-ucrt-x86_64-libadwaita
+            mingw-w64-ucrt-x86_64-adwaita-icon-theme
+            mingw-w64-ucrt-x86_64-librsvg
+            mingw-w64-ucrt-x86_64-mpv
+            mingw-w64-ucrt-x86_64-ffmpeg
+      - name: Dependência do PyPI
+        run: python -m pip install --break-system-packages --no-deps python-mpv==1.0.8
+      - name: Testes do núcleo
+        run: python -m unittest tests.test_core
+      - name: Empacotar
+        run: |
+          python windows/icone.py
+          pyinstaller --noconfirm windows/sintonia.spec
+          test -f dist/Sintonia/Sintonia.exe
+      - name: Instalador
+        shell: pwsh
+        run: |
+          $versao = (Select-String -Path sintonia/__init__.py -Pattern 'VERSION = "(.+)"').Matches[0].Groups[1].Value
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc /Q "/DVersao=$versao" windows\instalador.iss
+          if ($LASTEXITCODE) { exit 1 }
+          Compress-Archive dist\Sintonia "dist\Sintonia-$versao-Windows-Portatil.zip"
+
+      # O runner não tem placa de vídeo. O Mesa (OpenGL por software) entra só depois de empacotar,
+      # para nunca ir parar dentro do instalador.
+      - name: Preparar vídeo de teste e OpenGL por software
+        run: |
+          pacman -S --noconfirm --needed mingw-w64-ucrt-x86_64-mesa
+          ffmpeg -v error -f lavfi -i testsrc2=s=640x360:r=25 -f lavfi -i sine=440:r=48000 -t 90 \
+            -c:v libx264 -preset ultrafast -b:v 2M -minrate 2M -maxrate 2M -bufsize 2M -x264-params nal-hrd=cbr \
+            -g 50 -c:a aac -movflags +faststart teste.mp4
+          mkdir -p capturas mesa
+          cp /ucrt64/bin/opengl32.dll mesa/
+          ldd /ucrt64/bin/opengl32.dll | awk '/ucrt64/ {print $3}' | xargs -I{} cp {} mesa/
+      - name: Instalar e tocar um vídeo no programa instalado
+        shell: pwsh
+        run: |
+          $pasta = "$env:RUNNER_TEMP\instalado"
+          $setup = Get-ChildItem dist\*Instalador.exe
+          Start-Process $setup.FullName -Wait -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/DIR=$pasta"
+          if (-not (Test-Path "$pasta\Sintonia.exe")) { throw "O instalador não instalou o programa" }
+          Copy-Item mesa\* $pasta
+          $env:PATH = "$env:SystemRoot\system32;$env:SystemRoot"
+          $p = Start-Process "$pasta\Sintonia.exe" -PassThru -ArgumentList "--verificar", "$PWD\teste.mp4"
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "O programa travou" }
+          Get-Content "$env:TEMP\sintonia-verificar.txt"
+          if ($p.ExitCode) { exit 1 }
+          if (Select-String -Quiet "FALHOU" "$env:TEMP\sintonia-verificar.txt") { exit 1 }
+      - name: Testes de interface e reprodução
+        run: |
+          status=0
+          timeout 120 python tests/ui_smoke.py capturas teste.mp4 > smoke.txt 2>&1 || status=1
+          timeout 120 python tests/ui_playback.py capturas teste.mp4 > playback.txt 2>&1 || status=1
+          timeout 120 python tests/ui_playback.py capturas teste.mp4 recursos > recursos.txt 2>&1 || status=1
+          tail -n 40 smoke.txt playback.txt recursos.txt
+          exit $status
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-windows
+          path: capturas
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sintonia-Windows
+          path: |
+            dist/*Instalador.exe
+            dist/*Portatil.zip
+
+  publicar:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Sintonia-Windows
+          path: dist
+      - run: gh release create "$TAG" dist/* --repo "$REPO" --title "Sintonia ${TAG#v}" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
