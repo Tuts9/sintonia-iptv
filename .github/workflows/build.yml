@@ -100,10 +100,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           status=0
-          timeout 120 python tests/ui_smoke.py capturas teste.mp4 > smoke.txt 2>&1 || status=1
-          timeout 120 python tests/ui_playback.py capturas teste.mp4 > playback.txt 2>&1 || status=1
-          timeout 120 python tests/ui_playback.py capturas teste.mp4 recursos > recursos.txt 2>&1 || status=1
-          tail -n 40 smoke.txt playback.txt recursos.txt
+          timeout 120 python -u -m sintonia --verificar teste.mp4 || status=1
+          timeout 120 python -u tests/ui_smoke.py capturas teste.mp4 > smoke.txt 2>&1 || status=1
+          timeout 120 python -u tests/ui_playback.py capturas teste.mp4 > playback.txt 2>&1 || status=1
+          timeout 120 python -u tests/ui_playback.py capturas teste.mp4 recursos > recursos.txt 2>&1 || status=1
+          tail -n 70 smoke.txt playback.txt recursos.txt
           exit $status
       - uses: actions/upload-artifact@v4
         if: always()

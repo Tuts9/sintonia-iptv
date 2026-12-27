@@ -1,10 +1,13 @@
 """Abre o app de verdade contra o provedor de mentira, percorre as telas e salva capturas da própria janela."""
+import faulthandler
 import os
 import sys
 import tempfile
 import threading
 from pathlib import Path
 
+faulthandler.enable()
+faulthandler.dump_traceback_later(100, exit=True)  # mostra onde travou
 OUT, VIDEO = Path(sys.argv[1]), (sys.argv[2] if len(sys.argv) > 2 else None)
 temp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
 os.environ.update(XDG_DATA_HOME=temp.name + "/d", XDG_CACHE_HOME=temp.name + "/c", SINTONIA_SEM_CHAVEIRO="1")

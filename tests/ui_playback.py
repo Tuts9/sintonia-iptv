@@ -1,10 +1,13 @@
 """Segundo roteiro: gravação, replay, queda de sinal, próximo episódio e faixas. Uso: PASTA VIDEO [recursos]"""
+import faulthandler
 import os
 import sys
 import tempfile
 import threading
 from pathlib import Path
 
+faulthandler.enable()
+faulthandler.dump_traceback_later(100, exit=True)  # mostra onde travou
 OUT, VIDEO = Path(sys.argv[1]), sys.argv[2]
 temp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
 T = Path(temp.name)

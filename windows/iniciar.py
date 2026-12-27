@@ -1,3 +1,1 @@
-import runpy
-
-runpy.run_module("sintonia", run_name="__main__")
+import sintonia.__main__  # noqa: F401  (o PyInstaller só empacota o que é importado de forma explícita)
