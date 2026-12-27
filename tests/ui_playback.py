@@ -58,13 +58,18 @@ def script():
     w.play(live, 0)
     yield from until(lambda: playing() and p.guide)
     # O sistema lembra o mudo; o próximo vídeo precisa sair com som mesmo assim.
-    p.video.mpv.ao_mute = True
+    has_sound = p.video.mpv.current_ao != "null"
+    if has_sound:
+        p.video.mpv.ao_mute = True
     yield 1500
     p.step(1)
     yield 500
     yield from until(playing)
     yield 800
-    check(p.video.mpv.ao_mute is False and p.video.mpv.ao_volume > 99, "som ligado apesar do mudo lembrado")
+    if has_sound:
+        check(p.video.mpv.ao_mute is False and p.video.mpv.ao_volume > 99, "som ligado apesar do mudo lembrado")
+    else:
+        print("pulado: som ligado apesar do mudo lembrado (máquina sem saída de som)")
     p.step(-1)
     yield 500
     yield from until(lambda: playing() and p.guide)

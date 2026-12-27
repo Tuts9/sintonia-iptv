@@ -93,7 +93,9 @@ class Video(Gtk.GLArea):
         self.mpv = mpv.MPV(vo="libmpv", hwdec="auto-safe", ytdl=False, config=False, load_scripts=False,
                            osc=False, input_default_bindings=False, terminal=False, idle="yes",
                            cache="yes", demuxer_max_bytes="150MiB", network_timeout=20,
-                           audio_client_name="Sintonia", sub_auto="no", audio_file_auto="no")
+                           audio_client_name="Sintonia",
+                           # Sem saída de som, o mpv trataria o fim do vídeo como erro.
+                           audio_fallback_to_null="yes", sub_auto="no", audio_file_auto="no")
         self.gl = _GL()
         self.proc = mpv.MpvGlGetProcAddressFn(self.gl.address)
         self.ctx = mpv.MpvRenderContext(self.mpv, "opengl",
