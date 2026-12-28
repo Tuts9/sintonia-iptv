@@ -110,3 +110,8 @@ git tag v0.2.0 && git push origin v0.2.0
 
 O pacote do Windows inclui componentes livres de terceiros, como GTK, libadwaita, mpv e FFmpeg (GPL/LGPL),
 obtidos do projeto [MSYS2](https://www.msys2.org), onde também está o código-fonte deles.
+
+## Licença
+
+O Sintonia é software livre, sob a [GNU GPL, versão 3](LICENSE). Você pode usar, modificar e redistribuir; quem
+distribuir uma versão modificada precisa oferecer o código dela sob a mesma licença. O programa vem sem garantia.
